@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Abdul Data Selling System</title>
+    <script src="https://js.paystack.co/v1/inline.js"></script>
+    <style>
+        body {font-family: Arial; margin:0; background:#f4f4f4; text-align:center;}
+        header {background:green;color:white;padding:15px;}
+        .container {padding:20px;}
+        .card {background:white;padding:20px;margin:10px;display:inline-block;border-radius:10px;}
+        button {padding:10px 15px;margin:5px;border:none;background:green;color:white;border-radius:5px;cursor:pointer;}
+        button:hover {background:darkgreen;}
+        input,select {padding:8px;margin:5px;width:80%;}
+        .hidden {display:none;}
+        table {width:100%;background:white;border-collapse:collapse;}
+        th,td {padding:10px;border:1px solid #ddd;}
+        th {background:green;color:white;}
+        .admin-btn {background:red;}
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>📶 Abdul Data Reselling + Paystack</h1>
+</header>
+
+<!-- CUSTOMER SECTION -->
+<div class="container" id="customerSection">
+    <h2>Buy Data Bundle</h2>
+
+    <div class="card">
+        <h3>1GB - ₵10</h3>
+        <button onclick="orderNow('1GB - ₵10', 1000)">Buy</button>
+    </div>
+
+    <div class="card">
+        <h3>2GB - ₵18</h3>
+        <button onclick="orderNow('2GB - ₵18', 1800)">Buy</button>
+    </div>
+
+    <div class="card">
+        <h3>5GB - ₵40</h3>
+        <button onclick="orderNow('5GB - ₵40', 4000)">Buy</button>
+    </div>
+
+    <div id="orderForm" class="hidden">
+        <h3>Complete Order</h3>
+        <input type="text" id="package" readonly><br>
+        <input type="text" id="phone" placeholder="Phone Number"><br>
+        <select id="network">
+            <option>MTN</option>
+            <option>Vodafone</option>
+            <option>AirtelTigo</option>
+        </select><br>
+        <button onclick="payWithPaystack()">Pay & Submit</button>
+    </div>
+
+    <br><br>
+    <button onclick="showAdminLogin()">Admin Login</button>
+</div>
+
+<!-- ADMIN LOGIN -->
+<div class="container hidden" id="adminLoginSection">
+    <h2>Admin Login</h2>
+    <input type="text" id="adminUser" placeholder="Username"><br>
+    <input type="password" id="adminPass" placeholder="Password"><br>
+    <button onclick="adminLogin()">Login</button><br><br>
+    <button onclick="goHome()">Back</button>
+</div>
+
+<!-- ADMIN DASHBOARD -->
+<div class="container hidden" id="adminDashboard">
+    <h2>Admin Dashboard</h2>
+    <button onclick="logout()">Logout</button>
+    <h3>Paid Orders</h3>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Package</th>
+                <th>Phone</th>
+                <th>Network</th>
+                <th>Payment Ref</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody id="ordersTable"></tbody>
+    </table>
+</div>
+
+<script>
+
+let selectedPackage = "";
+let selectedAmount = 0;
+let orders = JSON.parse(localStorage.getItem("orders")) || [];
+
+function orderNow(pkg, amount) {
+    selectedPackage = pkg;
+    selectedAmount = amount;
+    document.getElementById("orderForm").classList.remove("hidden");
+    document.getElementById("package").value = pkg;
+}
+
+function payWithPaystack() {
+    let phone = document.getElementById("phone").value;
+    let network = document.getElementById("network").value;
+
+    if(phone === "") {
+        alert("Enter phone number");
+        return;
+    }
+
+    let handler = PaystackPop.setup({
+        key: 'pk_live_19c23d4809beb2c272365eb1d0d22d3e8cd7fd9f',
+        email: phone + "@example.com",
+        amount: selectedAmount,
+        currency: "GHS",
+        ref: '' + Math.floor(Math.random() * 1000000000 + Date.now()),
+        callback: function(response) {
+            saveOrder(response.reference, phone, network);
+            alert("Payment successful!");
+        },
+        onClose: function() {
+            alert("Payment cancelled");
+        }
+    });
+
+    handler.openIframe();
+}
+
+function saveOrder(reference, phone, network) {
+    let order = {
+        pkg: selectedPackage,
+        phone: phone,
+        network: network,
+        payRef: reference
+    };
+
+    orders.push(order);
+    localStorage.setItem("orders", JSON.stringify(orders));
+    document.getElementById("orderForm").classList.add("hidden");
+    document.getElementById("phone").value = "";
+}
+
+function showAdminLogin() {
+    document.getElementById("customerSection").classList.add("hidden");
+    document.getElementById("adminLoginSection").classList.remove("hidden");
+}
+
+function adminLogin() {
+    let user = document.getElementById("adminUser").value;
+    let pass = document.getElementById("adminPass").value;
+
+    if(user === "admin" && pass === "1234") {
+        document.getElementById("adminLoginSection").classList.add("hidden");
+        document.getElementById("adminDashboard").classList.remove("hidden");
+        loadOrders();
+    } else {
+        alert("Wrong Login Details");
+    }
+}
+
+function loadOrders() {
+    let table = document.getElementById("ordersTable");
+    table.innerHTML = "";
+
+    orders.forEach((order, index) => {
+        table.innerHTML += `
+            <tr>
+                <td>${order.pkg}</td>
+                <td>${order.phone}</td>
+                <td>${order.network}</td>
+                <td>${order.payRef}</td>
+                <td><button class="admin-btn" onclick="deleteOrder(${index})">Delete</button></td>
+            </tr>
+        `;
+    });
+}
+
+function deleteOrder(index) {
+    orders.splice(index, 1);
+    localStorage.setItem("orders", JSON.stringify(orders));
+    loadOrders();
+}
+
+function logout() {
+    document.getElementById("adminDashboard").classList.add("hidden");
+    document.getElementById("customerSection").classList.remove("hidden");
+}
+
+function goHome() {
+    document.getElementById("adminLoginSection").classList.add("hidden");
+    document.getElementById("customerSection").classList.remove("hidden");
+}
+
+</script>
+
+</body>
+</html>
